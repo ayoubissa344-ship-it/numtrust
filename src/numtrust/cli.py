@@ -19,8 +19,11 @@ def main(argv=None) -> int:
     ap.add_argument("--out", help="write the report and certificate as JSON")
     ap.add_argument("--budget", type=int, default=4000)
     ap.add_argument("--check", help="replay a certificate file against the spec")
-    ap.add_argument("--independent", action="store_true",
-                    help="with --check: replay with the independent mpmath kernel (needs numtrust[independent])")
+    ap.add_argument(
+        "--independent",
+        action="store_true",
+        help="with --check: replay with the independent mpmath kernel (needs numtrust[independent])",
+    )
     ap.add_argument("--version", action="version", version=f"numtrust {__version__}")
     args = ap.parse_args(argv)
     with open(args.spec, encoding="utf-8") as fh:
