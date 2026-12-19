@@ -207,6 +207,8 @@ def check_certificate(problem: Problem, claim: Claim, leaves: list,
             R = enclose(problem.f, box, mean_value, clipped, monotone)
         except DomainViolation:
             return False
+        if clipped:
+            return False
         if not (R.lo >= F0.hi - claim.sigma and R.hi <= F0.lo + claim.sigma):
             return False
     return True

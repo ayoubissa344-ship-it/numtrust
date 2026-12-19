@@ -32,6 +32,15 @@ class IndependentChecker(unittest.TestCase):
         self.assertFalse(independent(self.p, Claim.build("0.3", "1e-9", "0.3"), self.r.leaves))
         self.assertFalse(independent(self.p, Claim.build("0.25", "1e-9", "0.1"), self.r.leaves))
 
+    def test_rejects_certificate_with_partial_domain(self):
+        p = Problem.build(
+            "sqrt(x)",
+            {"x": (-1, 1)},
+            {"x": 1},
+        )
+        c = Claim.build("1", "0", "1")
+        self.assertFalse(independent(p, c, [""]))
+
     def test_agrees_with_native_checker_on_all_certified_witnesses(self):
         seen = 0
         for _, (p, c) in all_witnesses():

@@ -48,6 +48,17 @@ class Certification(unittest.TestCase):
         r = certify(p, Claim.build("0.25", 0, "0.2500001"), budget=1, mean_value=False)
         self.assertEqual(r.status, "UNKNOWN")
 
+    def test_rejects_certificate_with_partial_domain(self):
+        p = Problem.build(
+            "sqrt(x)",
+            {"x": (-1, 1)},
+            {"x": 1},
+        )
+        c = Claim.build("1", "0", "1")
+
+        # The empty path represents the entire root box.
+        self.assertFalse(check_certificate(p, c, [""]))
+
     def test_cli_exit_codes(self):
         spec = {"f": "1/x", "box": {"x": [-1, 1]}, "x0": {"x": 1},
                 "claim": {"y": 1, "tau": 0, "sigma": 5}}
