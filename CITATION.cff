@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+message: "If you use this work, please cite it."
+title: "Beyond Numerical Accuracy: A Framework for Certifying the Trustworthiness of Computational Results"
+version: 0.1.0
+date-released: 2026-12-17
+authors:
+  - family-names: Issa
+    given-names: Ayoub
+    orcid: "https://orcid.org/0009-0006-9500-1883"
+license: MIT

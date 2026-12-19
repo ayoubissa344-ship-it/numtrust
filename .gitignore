@@ -1,0 +1,9 @@
+__pycache__/
+*.egg-info/
+build/
+*.aux
+*.log
+*.out
+*.fls
+*.fdb_latexmk
+*.blg

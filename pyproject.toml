@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "numtrust"
+version = "0.3.0"
+description = "Certifying the trustworthiness of computational results, with replayable and independently checkable certificates"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Ayoub Issa" }]
+
+[project.optional-dependencies]
+independent = ["mpmath>=1.3"]
+experiments = ["numpy", "scipy", "matplotlib", "mpmath>=1.3", "sympy>=1.12"]
+dev = ["ruff", "mypy", "pillow"]
+
+[project.scripts]
+numtrust = "numtrust.cli:main"
+
+[tool.setuptools.package-data]
+numtrust = ["py.typed"]
+
+[tool.ruff]
+line-length = 110
+src = ["src", "experiments", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B"]
+ignore = ["E741", "E731", "B023"]
+
+[tool.mypy]
+python_version = "3.10"
+ignore_missing_imports = true
+
+[tool.setuptools.packages.find]
+where = ["src"]

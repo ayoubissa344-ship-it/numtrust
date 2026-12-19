@@ -1,0 +1,113 @@
+\begin{thebibliography}{10}
+
+\bibitem{fpbench}
+Nasrine Damouche, Matthieu Martel, Pavel Panchekha, Chen Qiu, Alexander
+  Sanchez-Stern, and Zachary Tatlock.
+\newblock Toward a standard benchmark format and suite for floating-point
+  analysis.
+\newblock In {\em NSV 2016}, volume 10152 of {\em LNCS}, 2017.
+
+\bibitem{daisy}
+Eva Darulova, Anastasiia Izycheva, Fariha Nasir, Fabian Ritter, Heiko Becker,
+  and Robert Bastian.
+\newblock Daisy -- framework for analysis and optimization of numerical
+  programs.
+\newblock In {\em Proceedings of TACAS}, 2018.
+
+\bibitem{rosa}
+Eva Darulova and Viktor Kuncak.
+\newblock Sound compilation of reals.
+\newblock In {\em POPL 2014}, 2014.
+
+\bibitem{gappa}
+Florent de~Dinechin, Christoph Lauter, and Guillaume Melquiond.
+\newblock Certifying the floating-point implementation of an elementary
+  function using {Gappa}.
+\newblock {\em IEEE Transactions on Computers}, 60(2), 2011.
+
+\bibitem{hansen2004}
+Eldon Hansen and G.~William Walster.
+\newblock {\em Global Optimization Using Interval Analysis}.
+\newblock Marcel Dekker, 2 edition, 2004.
+
+\bibitem{higham2002}
+Nicholas~J. Higham.
+\newblock {\em Accuracy and Stability of Numerical Algorithms}.
+\newblock SIAM, 2 edition, 2002.
+
+\bibitem{ieee1788}
+{IEEE}.
+\newblock {IEEE} standard for interval arithmetic ({IEEE} 1788-2015), 2015.
+
+\bibitem{ieee754}
+{IEEE}.
+\newblock {IEEE} standard for floating-point arithmetic ({IEEE} 754-2019),
+  2019.
+
+\bibitem{arb}
+Fredrik Johansson.
+\newblock Arb: Efficient arbitrary-precision midpoint-radius interval
+  arithmetic.
+\newblock {\em IEEE Transactions on Computers}, 66(8):1281--1292, 2017.
+
+\bibitem{kearfott1996}
+R.~Baker Kearfott.
+\newblock {\em Rigorous Global Search: Continuous Problems}.
+\newblock Kluwer, 1996.
+
+\bibitem{real2float}
+Victor Magron, George Constantinides, and Alastair Donaldson.
+\newblock Certified roundoff error bounds using semidefinite programming.
+\newblock {\em ACM Transactions on Mathematical Software}, 43(4), 2017.
+
+\bibitem{certifying}
+Ross~M. McConnell, Kurt Mehlhorn, Stefan N{\"a}her, and Pascal Schweitzer.
+\newblock Certifying algorithms.
+\newblock {\em Computer Science Review}, 5(2):119--161, 2011.
+
+\bibitem{moore2009}
+Ramon~E. Moore, R.~Baker Kearfott, and Michael~J. Cloud.
+\newblock {\em Introduction to Interval Analysis}.
+\newblock SIAM, 2009.
+
+\bibitem{neumaier1990}
+Arnold Neumaier.
+\newblock {\em Interval Methods for Systems of Equations}.
+\newblock Cambridge University Press, 1990.
+
+\bibitem{herbie}
+Pavel Panchekha, Alex Sanchez-Stern, James~R. Wilcox, and Zachary Tatlock.
+\newblock Automatically improving accuracy for floating point expressions.
+\newblock In {\em Proceedings of PLDI}, 2015.
+
+\bibitem{rump1988}
+Siegfried~M. Rump.
+\newblock Algorithms for verified inclusions: Theory and practice.
+\newblock In {\em Reliability in Computing}, pages 109--126. Academic Press,
+  1988.
+
+\bibitem{rump2010}
+Siegfried~M. Rump.
+\newblock Verification methods: Rigorous results using floating-point
+  arithmetic.
+\newblock {\em Acta Numerica}, 19:287--449, 2010.
+
+\bibitem{fptaylor}
+Alexey Solovyev, Marek~S. Baranowski, Ian Briggs, Charles Jacobsen, Zvonimir
+  Rakamari{\'c}, and Ganesh Gopalakrishnan.
+\newblock Rigorous estimation of floating-point round-off errors with symbolic
+  {T}aylor expansions.
+\newblock {\em ACM Transactions on Programming Languages and Systems}, 41(1),
+  2018.
+
+\bibitem{stolfi1997}
+Jorge Stolfi and Luiz~Henrique de~Figueiredo.
+\newblock {\em Self-Validated Numerical Methods and Applications}.
+\newblock IMPA, Brazilian Mathematics Colloquium monograph, 1997.
+
+\bibitem{ibc}
+Joseph~F. Traub, Grzegorz~W. Wasilkowski, and Henryk Wo{\'z}niakowski.
+\newblock {\em Information-Based Complexity}.
+\newblock Academic Press, 1988.
+
+\end{thebibliography}

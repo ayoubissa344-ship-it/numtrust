@@ -1,0 +1,19 @@
+\begin{tabular}{@{}lrrrrrrrrr@{}}\toprule
+ & \multicolumn{3}{c}{A: designed, 1 var. (500 inst., 109 trustworthy)} & \multicolumn{3}{c}{B: random polynomials (300, 99)} & \multicolumn{3}{c}{C: 2--3 variables (300, 61)} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(lr){8-10}
+Method & CA & FA & Ab & CA & FA & Ab & CA & FA & Ab \\
+Run and trust (no checks) & 109 & \textbf{391} & 0 & 99 & \textbf{201} & 0 & 61 & \textbf{239} & 0 \\
+float32/64 agreement + recompute & 99 & \textbf{176} & 0 & 59 & \textbf{61} & 0 & 58 & \textbf{109} & 0 \\
+Dense grid & 99 & \textbf{40} & 0 & 59 & 0 & 0 & 58 & \textbf{18} & 0 \\
+Sobol sampling (1k) & 99 & \textbf{26} & 0 & 59 & 0 & 0 & 58 & \textbf{18} & 0 \\
+Global optimiser (DE) & 99 & \textbf{15} & 0 & 59 & 0 & 0 & 58 & \textbf{3} & 0 \\
+\midrule
+SymPy critical points & 58 & 0 & 98 & -- & -- & -- & -- & -- & -- \\
+\midrule
+mpmath.iv bisection & 109 & 0 & 23 & 99 & 0 & 0 & 61 & 0 & 15 \\
+numtrust, one box & 87 & 0 & 73 & 36 & 0 & 65 & 55 & 0 & 39 \\
+numtrust, bisection & 109 & 0 & 0 & 99 & 0 & 0 & 61 & 0 & 0 \\
+numtrust, + mean-value & 109 & 0 & 0 & 99 & 0 & 0 & 61 & 0 & 0 \\
+numtrust, full (+ monotone) & 109 & 0 & 0 & 99 & 0 & 0 & 61 & 0 & 0 \\
+\bottomrule
+\end{tabular}

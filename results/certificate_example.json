@@ -1,0 +1,15 @@
+{
+  "status": "CERTIFIED",
+  "axes": {
+    "S": "true",
+    "E": "true",
+    "C": "true",
+    "D": "true"
+  },
+  "witnesses": {},
+  "boxes_examined": 3,
+  "leaves": [
+    "0",
+    "1"
+  ]
+}

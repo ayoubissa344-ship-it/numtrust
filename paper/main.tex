@@ -1,0 +1,233 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype}
+\usepackage[margin=2.6cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{graphicx,booktabs,xcolor,enumitem,caption}
+\usepackage{algorithm,algpseudocode}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage[colorlinks,allcolors=blue!55!black]{hyperref}
+\usepackage[nameinlink]{cleveref}
+\captionsetup{font=small,labelfont=bf}
+\graphicspath{{figures/}}
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}[theorem]{Proposition}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Dom}{\operatorname{Dom}}
+\hypersetup{pdftitle={Beyond Numerical Accuracy: Certifying the Trustworthiness of a Computed Value},pdfauthor={Ayoub Issa}}
+
+\title{\bfseries Beyond Numerical Accuracy:\\[2pt] \large Certifying the Trustworthiness of a Computed Value with\\ Replayable, Independently Checkable Certificates}
+\author{Ayoub Issa\\ \small Independent Researcher\\ \small ORCID: \href{https://orcid.org/0009-0006-9500-1883}{0009-0006-9500-1883}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+\begin{abstract}
+\noindent A numerical result can be accurate at one input and still be untrustworthy: the answer may change drastically under admissible input perturbations, violate a structural property of the problem, or rest on an operation that is undefined somewhere in the input set. We define the trustworthiness of a reported value as the conjunction of four properties---stability (S), error (E), structural consistency (C) and domain validity (D)---prove that they are logically independent, and give a three-valued certification procedure for closed-form expressions whose acceptances come with replayable certificates. We prove soundness and a conditional completeness result, add a monotonicity-based enclosure, and show that no sound stability certifier that only observes finitely many values and derivatives can exist. A second, independent interval kernel re-checks every certificate. On 1214 instances---1100 seeded instances with analytic ground truth in one to three variables, plus 114 expressions taken unchanged from the FPBench and FPTaylor corpora---the certifier never accepts an untrustworthy result, every refutation witness is confirmed at 80 digits, and all 269 certificates replayed on the independent kernel. Narrow peaks and cancellation defeat sampling and optimisation; undesigned random polynomials do not, and an established interval library is a strong sound baseline that the certifier matches on soundness and exceeds in tightness only through the mean-value form. Cost is exponential in the number of variables. FPTaylor and Daisy could not be executed in our environment; we state exactly what was and was not compared.
+\end{abstract}
+\noindent\textbf{Keywords:} verified numerics, interval arithmetic, certificates, trustworthy computation, floating-point.\\
+\textbf{MSC 2020:} 65G30, 65G40, 68Q60.
+
+
+\section{Introduction}
+Verified computing has long shown how to obtain mathematically rigorous enclosures with a computer \cite{rump2010,moore2009,neumaier1990}. Tools such as FPTaylor \cite{fptaylor} and Daisy \cite{daisy} bound round-off errors, Herbie \cite{herbie} improves accuracy, and Arb \cite{arb} provides rigorous ball arithmetic. We do not claim to open this field. Our question is narrower: \emph{what exactly should be established before a particular reported number is called trustworthy, and how can a third party check it?}
+
+A small error bound answers only part of that question. We make the remaining parts explicit and refuse to merge them into a single score, following the idea of certifying algorithms \cite{certifying}: an acceptance comes with an object that can be re-checked without repeating the search.
+
+\paragraph{Contributions.}
+\begin{enumerate}[leftmargin=*,itemsep=1pt]
+\item A definition of trustworthiness as four separately decidable properties S, E, C, D, with a proof that they are logically independent and a witness for each of the 16 truth patterns (\cref{sec:framework}).
+\item An impossibility result: no sound stability certifier can rely on finitely many values and derivatives (\cref{sec:adv}).
+\item A certification procedure with natural, mean-value and monotonicity enclosures, proofs of soundness and conditional completeness, and certificates that a third party replays without search (\cref{sec:alg}).
+\item An independent checker on a different interval kernel, and differential fuzzing of both kernels.
+\item An evaluation on four benchmarks, including \textbf{114 expressions written by others} (FPBench and FPTaylor), against sampling, optimisation, a computer-algebra baseline and an established interval library; including negative results (\cref{sec:eval}).
+\end{enumerate}
+
+\section{Related work}
+\paragraph{Verified numerics.} Interval analysis \cite{moore2009,neumaier1990}, affine arithmetic \cite{stolfi1997} and ball arithmetic \cite{arb} give rigorous enclosures, and interval branch-and-bound is the standard route to rigorous global bounds \cite{hansen2004,kearfott1996}. Our enclosure and bisection are these classical tools. What we add is the explicit claim that is checked (four axes), refutation witnesses, and a certificate format with an independent replay.
+\paragraph{Round-off analysis.} FPTaylor \cite{fptaylor}, Daisy \cite{daisy}, Gappa \cite{gappa}, Rosa \cite{rosa} and Real2Float \cite{real2float} bound the \emph{floating-point round-off error of a program over an input range}; Herbie \cite{herbie} rewrites expressions to reduce it. This is related to axis E but is a different question: for a single input $x_0$ the exact value is computable, so E needs no round-off bound, whereas S, C and D concern the whole input set and are not about round-off at all. We therefore use these tools' \emph{benchmark inputs} (\cref{sec:eval}) but do not claim a comparison with the tools themselves.
+\paragraph{Certifying algorithms.} A certifying algorithm outputs a witness that a simple checker verifies \cite{certifying}; our certificates follow this pattern, and the independent checker plays the role of the simple checker.
+
+\section{Framework}\label{sec:framework}
+Let $f$ be an expression over variables $x\in\R^n$ built from rational constants, $+,-,\times,\div$, non-negative integer powers and $\sqrt{\cdot}$; let $\Dom f$ be the set of points at which every subexpression is defined. Let $X$ be a closed rational box of admissible inputs and $x_0\in X$ the nominal input. A \emph{claim} is $(y,\tau,\sigma,\Phi)$: a reported value $y\in\mathbb{Q}$, tolerances $\tau,\sigma\ge0$, and a finite set $\Phi$ of expressions in $y$, each required to be non-negative.
+
+\begin{definition}[Axes]\label{def:axes}
+\begin{align*}
+\mathsf{S}&: \forall x\in X\cap\Dom f,\ x_0\in\Dom f:\ |f(x)-f(x_0)|\le\sigma, & \mathsf{E}&: x_0\in\Dom f \text{ and } |y-f(x_0)|\le\tau,\\
+\mathsf{C}&: \forall g\in\Phi:\ g(y) \text{ is defined and } g(y)\ge0, & \mathsf{D}&: X\subseteq\Dom f.
+\end{align*}
+The result is \emph{trustworthy} when $\mathsf{S}\wedge\mathsf{E}\wedge\mathsf{C}\wedge\mathsf{D}$ holds. If $x_0\notin\Dom f$ then $\mathsf{S}$ is not decided by the procedure.
+\end{definition}
+
+Here $\mathsf S$ is stability of the \emph{problem} under input perturbation, not backward stability of an algorithm \cite{higham2002}; $\mathsf C$ is deliberately limited to declared, checkable invariants.
+
+\begin{theorem}[Logical independence]\label{thm:indep}
+For every $b\in\{\text{true},\text{false}\}^4$ there is a problem and claim whose axes $(\mathsf S,\mathsf E,\mathsf C,\mathsf D)$ equal $b$.
+\end{theorem}
+\begin{proof}
+Take $X=[-1,1]$, $x_0=\tfrac12$, $\sigma=1$, $\tau=10^{-2}$. Let $k=\tfrac1{10}$ if $\mathsf S$ is to hold and $k=10$ otherwise; let $f=kx$ if $\mathsf D$ is to hold and $f=kx+0\cdot\sqrt{2x+1}$ otherwise, so that $\Dom f\cap X=[-\tfrac12,1]$. On either set $\sup|f-f(x_0)|$ equals $1.5k$ or $k$ according to the set, hence is at most $0.15$ for $k=\tfrac1{10}$ and at least $10$ for $k=10$. Take $y=k/2$ to satisfy $\mathsf E$ and $y=k/2+1$ to violate it. Take $\Phi=\{y+100\}$ or $\{y-100\}$ to satisfy or violate $\mathsf C$. Each choice affects only its own axis.
+\end{proof}
+\begin{figure}[t]\centering\includegraphics[width=.92\linewidth]{fig2_independence}
+\caption{The 16 witnesses of \cref{thm:indep}. The implementation decides all of them as predicted.}\end{figure}
+
+\begin{proposition}[Transfer bound]
+If $\mathsf D,\mathsf E,\mathsf S$ hold then $|f(x)-y|\le\tau+\sigma$ for every $x\in X$, and the bound is attained.
+\end{proposition}
+\begin{proof}
+Triangle inequality. Equality: $f(x)=x$, $X=[-\sigma,\sigma]$, $x_0=0$, $y=-\tau$, $x=\sigma$.
+\end{proof}
+
+\section{Why pointwise evidence is not enough}\label{sec:adv}
+\begin{theorem}[Finite evidence cannot certify stability]\label{thm:imposs}
+Fix $k\ge0$ and a box $X\subset\R$ of positive width. Let $A$ be a deterministic procedure that receives $(x_0,y,\tau,\sigma)$, may query the exact values of a polynomial $f$ and of its derivatives up to order $k$ at finitely many adaptively chosen points, and then accepts or rejects. If $A$ accepts only when $\mathsf S$ holds, for every polynomial $f$, then $A$ never accepts.
+\end{theorem}
+\begin{proof}
+Suppose $A$ accepts $f$ and let $Q$ be the finite set of queried points together with $x_0$. Choose $z\in X\setminus Q$, an integer $2m>k$, and put $w(x)=\prod_{q\in Q}(x-q)^{2m}$ and $h=f+Mw$. All derivatives of $w$ up to order $k$ vanish on $Q$, so every query returns the same answer for $h$ as for $f$; by induction on the query sequence $A$ follows the same run and accepts $h$. But $h(x_0)=f(x_0)$ and $w(z)>0$, so $|h(z)-h(x_0)|>\sigma$ for $M$ large. This contradicts soundness.
+\end{proof}
+This is an adversary argument of the kind used in information-based complexity \cite{ibc}. It does not apply when a degree bound or a Lipschitz constant is known, or when the expression is available, which is the setting of \cref{sec:alg}. \Cref{fig:adv} shows a concrete instance.
+
+\begin{figure}[t]\centering\includegraphics[width=.82\linewidth]{fig6_adversary}
+\caption{$h$ agrees with $f$ at seven queried points yet deviates by more than 12. The certifier, which reads the expression, refutes $\mathsf S$ for $\sigma=1$.}\label{fig:adv}\end{figure}
+
+A related trap concerns agreement between precisions.
+\begin{proposition}[Agreement does not imply accuracy]
+Let $p\ge2$. In binary floating-point arithmetic with any significand length $2\le t\le p$, round-to-nearest-even and sufficient exponent range, $(2^p+1)-2^p$ evaluates to $0$; the exact value is $1$.
+\end{proposition}
+\begin{proof}
+For $t<p$ the spacing of floating-point numbers just above $2^p$ is at least $4$, so $2^p+1$ rounds to $2^p$. For $t=p$ the spacing is $2$, the sum is a tie, and the even neighbour is $2^p$. The subtraction is then exact.
+\end{proof}
+With $p=53$ both \texttt{binary32} and \texttt{binary64} \cite{ieee754} return $0$. Rump's expression \cite{rump1988} shows how much precision a harmless-looking formula may need (\cref{fig:rump}).
+\begin{figure}[t]\centering\includegraphics[width=.86\linewidth]{fig3_precision}
+\caption{Decimal evaluation of Rump's expression at $(77617,33096)$ in the written order; the first correct result appears at 37 digits.}\label{fig:rump}\end{figure}
+
+\section{Certification algorithm}\label{sec:alg}
+\begin{figure}[t]\centering
+\begin{tikzpicture}[font=\small,node distance=5mm and 7mm,
+ b/.style={draw,rounded corners=3pt,align=center,minimum height=9mm,minimum width=27mm,fill=blue!6},
+ >={Stealth[length=2mm]}]
+\node[b] (in) {problem $(f,X,x_0)$\\claim $(y,\tau,\sigma,\Phi)$};
+\node[b,right=of in] (pt) {point checks\\$\mathsf E$, $\mathsf C$};
+\node[b,right=of pt] (bb) {bisection\\$\mathsf S$, $\mathsf D$};
+\node[b,below=of bb,fill=green!10] (ok) {CERTIFIED\\+ leaf paths};
+\node[b,left=of ok,fill=red!8] (no) {REFUTED\\+ witness};
+\node[b,left=of no,fill=gray!12] (un) {UNKNOWN\\(abstain)};
+\draw[->] (in)--(pt); \draw[->] (pt)--(bb); \draw[->] (bb)--(ok);
+\draw[->] (bb.south west)--(no.north east); \draw[->] (bb.south west)--(un.north);
+\end{tikzpicture}
+\caption{Pipeline. Every axis receives \textsf{true}, \textsf{false} or \textsf{unknown}.}\end{figure}
+
+All enclosures use intervals with exact rational endpoints, rounded \emph{outward} to about 120 significant bits, so soundness does not depend on the hardware floating-point unit (cf.\ \cite{ieee1788}). Square roots are bounded by integer square roots. The enclosure on a box is the natural interval extension, intersected with the mean-value form $f(m)+\nabla f(B)\cdot(B-m)$ when the derivative is defined \cite{moore2009}, and with a monotonicity bound (\cref{lem:mono}). If a square-root argument straddles zero, it is clipped, the box is marked \emph{partial}, and the enclosure covers only the defined points.
+
+\begin{proposition}[Monotonicity bound]\label{lem:mono}
+Let $B$ be a box on which $f$ is continuously differentiable, and let $G_i\supseteq\{\partial_i f(x):x\in B\}$ be derivative enclosures. Let $I^+$ be the variables with $\underline{G_i}\ge 0$, $I^-$ those with $\overline{G_i}\le 0$, and let $B^{\downarrow}$ (resp.\ $B^{\uparrow}$) be $B$ with every $x_i$, $i\in I^+$, replaced by its lower (resp.\ upper) end and every $x_i$, $i\in I^-$, by its upper (resp.\ lower) end. Then $f(B)\subseteq[\min f(B^{\downarrow}),\max f(B^{\uparrow})]$.
+\end{proposition}
+\begin{proof}
+Take $x\in B$ and $i\in I^+$. The segment from $x$ to $x$ with $x_i$ moved to $\underline{x_i}$ lies in the convex box $B$, and $\partial_i f\ge 0$ along it, so $f(x)\ge f(x_{i\leftarrow \underline{x_i}})$. The new point is still in $B$, so the same argument applies to the next variable in $I^+\cup I^-$ (the sign information holds on all of $B$). After all variables are treated, $f(x)\ge f(x')$ with $x'\in B^{\downarrow}$. The upper bound is symmetric. The two face boxes are enclosed by the natural and mean-value enclosures without further recursion.
+\end{proof}
+The bound removes one dimension of uncertainty for every provably monotone variable. It is intersected with the other enclosures, so it can only tighten them.
+
+\begin{algorithm}[t]
+\caption{Decide $\mathsf S$ and $\mathsf D$ (first-in, first-out bisection)}
+\begin{algorithmic}[1]
+\State $F_0\gets$ enclosure of $f(x_0)$; queue $\gets\{X\}$
+\While{queue non-empty and budget left}
+ \State take box $B$; enclose $f$ on $B\cap\Dom f$
+ \If{$B$ is provably outside $\Dom f$} $\mathsf D\gets$ false; discard $B$
+ \ElsIf{enclosure $\subseteq[\overline{F_0}-\sigma,\underline{F_0}+\sigma]$ and ($B$ not partial or $\mathsf D=$ false)}
+   \State record $B$ as a leaf
+ \Else
+   \State test corners $\underline B,\overline B$ and midpoint for exact counterexamples to $\mathsf S,\mathsf D$
+   \State bisect the relatively widest side of $B$, unless $B$ is already settled
+ \EndIf
+\EndWhile
+\State unexplored or undecidable boxes turn a non-refuted axis into \textsf{unknown}
+\end{algorithmic}
+\end{algorithm}
+
+A certificate is the list of bisection paths of the leaves. The checker verifies that the paths are prefix-free with $\sum 2^{-|p|}=1$ (so they tile $X$), rebuilds each box, re-evaluates it with the enclosure options recorded in the certificate (mean-value form, monotonicity bound) and re-checks $\mathsf E$ and $\mathsf C$. It performs no search. The native checker shares the arithmetic kernel with the certifier; an independent checker re-evaluates every leaf with the interval kernel of \texttt{mpmath} and shares only the expression tree and the certificate format.
+
+\begin{theorem}[Soundness]
+Every \textsf{true} or \textsf{false} verdict is correct with respect to \cref{def:axes}.
+\end{theorem}
+\begin{proof}
+By structural induction, each interval operation returns a superset of the exact image, and outward rounding only enlarges it. The mean-value form contains $f(B)$ by the mean value theorem on the convex box $B$, and the monotonicity bound does by \cref{lem:mono}, so the intersection does too. For $\mathsf E$ and $\mathsf C$ the verdict \textsf{true} (resp.\ \textsf{false}) is issued only when the inequality holds (resp.\ fails) for every value in the enclosure. A \textsf{false} for $\mathsf S$ or $\mathsf D$ is issued only from an enclosure proving that a specific point, or an entire box, violates the property. For \textsf{true}, the queue is empty: each point of $X$ lies in a box that was either proved to contain no defined point (which forces $\mathsf D$ false) or whose enclosure lies within tolerance. If moreover no box was partial or outside the domain, every point of $X$ is in $\Dom f$.
+\end{proof}
+
+\begin{theorem}[Conditional completeness]
+Assume every divisor is bounded away from $0$ on $X$, every square-root argument has a positive lower bound on $X$, and $\mathsf S,\mathsf E,\mathsf C$ hold with strict inequalities. Then, for sufficiently high precision and budget, the procedure returns CERTIFIED.
+\end{theorem}
+\begin{proof}
+Under these hypotheses the natural extension converges to the range as box widths tend to $0$, uniformly on $X$ \cite[Ch.~6]{moore2009}, up to a rounding term that vanishes as precision grows. Choose precision and a width $\delta$ so that the total excess is below the smallest margin. First-in, first-out bisection of the relatively widest side brings all boxes below $\delta$ at finite depth, where each is accepted as a leaf.
+\end{proof}
+When a margin is zero, or a singularity sits at an irrational point, the procedure may abstain. This is intended: \textsf{unknown} is never reported as success.
+
+\section{Evaluation}\label{sec:eval}
+All numbers are produced by \texttt{run\_all.py}; per-instance outcomes are in \texttt{results/raw}. We ask six questions. \textbf{RQ1} Is the certifier sound? \textbf{RQ2} How do heuristic checks compare? \textbf{RQ3} How does it compare with established sound methods? \textbf{RQ4} Does it behave on expressions written by others? \textbf{RQ5} Do independent kernels agree on certificates? \textbf{RQ6} What does it cost?
+
+\paragraph{Benchmarks.} \emph{A} (500 instances) has five designed families (quadratics, narrow peaks, poles, square roots, catastrophic cancellation), seed 2026. \emph{B} (300) is deliberately \emph{not} designed: random integer polynomials of degree 3--9 on random rational boxes, with $\sigma$ set to a fixed factor $0.5,0.9,0.99,1.01,1.1,2$ of the exact worst deviation. \emph{C} (300) has five families in two and three variables. For A--C the ground truth is analytic (vertex or known interior extremum; critical points at 50 digits for B; square roots at 80 digits) and a unit test checks that it dominates sampled deviations; it is never produced by the certifier. In total 269 of 1100 instances are trustworthy. \emph{D} (114 instances) is external: every expression of the FPBench corpora distributed with Daisy \cite{fpbench} and of FPTaylor's own input files that numtrust can parse (59 FPBench entries, 55 FPTaylor entries; one to 10 variables, median 3), after dropping entries with transcendental functions, loops or conditionals, or without finite input bounds. Nothing was edited, and unsupported entries are counted, not hidden. D has no closed-form ground truth, so it is evaluated by three checks that need none (below).
+
+\paragraph{Methods.} Heuristics: \emph{run-and-trust} (any finite result); \emph{float32/64 agreement + recompute} (finite, \texttt{binary32} and \texttt{binary64} agree, the reported value matches a recomputation, $\Phi$ holds); \emph{dense grid} (101, 31 or 11 points per axis for one, two, three variables); \emph{Sobol} (1024 scrambled points plus vertices); and a \emph{global optimiser} (differential evolution on $|f-f(x_0)|$). Exact: \emph{SymPy} critical points and continuous domain, one variable, 3\,s timeout, abstaining on failure. Interval: \emph{mpmath.iv} bisection (an established library with natural extension only, same box budget) and four variants of the certifier: one box, bisection, $+$mean-value, and full ($+$monotone). All bisection methods share a budget of 2000 boxes (1000 on D). The grid, Sobol and optimiser baselines were first built without the recomputation check; a self-review showed this made them straw men, so all heuristics now include it (\texttt{docs/REVIEW.md}).
+
+\begin{table}[t]\centering\small
+\resizebox{\linewidth}{!}{\input{table_bench}}
+\caption{Benchmarks A--C. CA: correct accepts; FA: false accepts (bold if nonzero); Ab: abstentions. Rejections make up the rest of each column. SymPy is applied to the one-variable benchmark A only.}\label{tab:bench}
+\end{table}
+\begin{figure}[t]\centering\includegraphics[width=\linewidth]{fig5_benchmark}
+\caption{Outcomes per method and benchmark (red number: false accepts).}\label{fig:bench}\end{figure}
+
+\paragraph{RQ1, RQ2: soundness and heuristics.} The certifier and all its variants never accepted an untrustworthy instance, and the full certifier issued no incorrect axis verdict on any of the 1100 instances. Heuristics fail where the theory predicts: on narrow peaks and cancellation, and on instances whose margin is $1\%$ or smaller. On the undesigned benchmark B, however, grid, Sobol and the optimiser made \textbf{no} false accept at all (\cref{fig:failmap}); only the designed families defeat them, and these rates say nothing about how often such failures occur in practice. What the heuristics cannot give is a checkable certificate.
+\begin{figure}[t]\centering\includegraphics[width=\linewidth]{fig10_failmap}
+\caption{False accepts by method and instance group.}\label{fig:failmap}\end{figure}
+\begin{figure}[t]\centering\includegraphics[width=\linewidth]{fig11_decision_plane}
+\caption{Benchmarks A--C: soundness, completeness and run time, with 95\,\% Wilson intervals.}\label{fig:plane}\end{figure}
+
+\paragraph{RQ3: established sound methods.} \texttt{mpmath.iv} bisection is a strong baseline: it never accepted wrongly, accepts all trustworthy instances in B, and is faster in Python (\cref{fig:plane}). In A and C it abstains on 23 and 15 instances, all with an undefined point, because it has no notion of a partially defined enclosure and no refutation witnesses. SymPy is exact when it finishes but accepts only 58 of 109 trustworthy instances in A (timeouts and unsolved equations). The certifier's contribution over \texttt{mpmath.iv} is not speed but the four-axis verdict, partial domains, witnesses, certificates and, through the mean-value form, tighter enclosures (next paragraph).
+
+\paragraph{RQ4: external expressions.} For each of the 114 expressions we built a reference lower bound $d$ on $\sup|f-f(x_0)|$ from 80-digit evaluation at scrambled Sobol points, box vertices and optimiser candidates; 12 expressions have an undefined sampled point and test the domain axis only. Each method was then asked whether S and D hold at $\sigma=r\,d$. Three checks need no closed-form ground truth. \emph{Soundness}: S is never \textsf{true} at $r=0.9$, where a sampled point already violates the tolerance: 0 violations for every method. \emph{Witnesses}: every refutation witness (108 of them for the full certifier) was re-evaluated at 80 digits and exceeds $\sigma$. \emph{Domain}: D is never \textsf{true} when a sampled point is undefined (0 violations). \Cref{tab:ext} and \cref{fig:ext} give the margin-coverage profile: at $r=1.01$ the full certifier certifies S and D on 86 of 102 defined expressions, the mean-value variant on 83, \texttt{mpmath.iv} on 72 and a single box on 20; at $r=4$ all bisection methods reach 99. The advantage over \texttt{mpmath.iv} at small margins comes from the mean-value enclosure, not from the library or the language.
+\begin{table}[t]\centering\small
+\begin{tabular}{lrrrr}\toprule
+Method & $r=1.01$ & $r=1.1$ & $r=1.5$ & $r=4$\\\midrule
+numtrust, one box & 20 & 21 & 43 & 65\\
+mpmath.iv bisection & 72 & 83 & 92 & 99\\
+numtrust, $+$ mean-value & 83 & 95 & 99 & 99\\
+numtrust, full ($+$ monotone) & 86 & 95 & 99 & 99\\\bottomrule
+\end{tabular}
+\caption{Benchmark D: expressions (of 102 with a defined sample set) for which S and D are certified at $\sigma=r\,d$, budget 1000 boxes.}\label{tab:ext}
+\end{table}
+\begin{figure}[t]\centering\includegraphics[width=\linewidth]{fig13_external}
+\caption{Benchmark D. (a) Certified fraction against margin. (b) Boxes per instance at $r=1.01$.}\label{fig:ext}\end{figure}
+
+\paragraph{RQ5: independent replay.} All 269 certificates (A: 109, B: 99, C: 61) were replayed twice: by the native checker and by an \emph{independent} checker that evaluates every leaf with the outward-rounded kernel of \texttt{mpmath.iv} (\texttt{numtrust.independent}). Both accepted all of them. The checkers share only the expression tree and the certificate format (bisection rule, acceptance test, enclosure options). Median leaves per certificate are 1, 3 and 1; the maximum is 7, 15 and 10. A differential fuzz test (4000 random expressions, 23680 point values at 80 digits, monotonicity bound enabled) found no value outside either kernel's enclosure.
+\begin{figure}[t]\centering\includegraphics[width=.95\linewidth]{fig8_anatomy}
+\caption{One-variable certificate (a) and refutation with exact witness (b).}\label{fig:anat}\end{figure}
+\begin{figure}[t]\centering\includegraphics[width=\linewidth]{fig9_tiling2d}
+\caption{Two-variable certificate (a), refutation (b) and leaf depths (c): refinement concentrates where the margin is thin.}\label{fig:tile}\end{figure}
+
+\paragraph{RQ6: cost and ablations.} Without the mean-value form bisection decides everything in A--C and is faster there; the mean-value form pays off for small margins: for $x(1-x)$ with relative margin $10^{-6}$ it needs 3 boxes instead of 3 (\cref{fig:cost}). The monotonicity bound reduces total boxes from 103530 to 103490 on A, 1228 to 932 on B, 64149 to 64047 on C and 21074 to 19569 on D (\cref{fig:ext}b): a modest gain on these inputs. It is large only for functions with provably monotone regions. On $\sum_{i\le n}x_i(1-x_i)$ with a $10\%$ margin at the interior maximum, which is separable with monotone halves and therefore favourable, boxes grow as $23, 183, 1375, 10079$ boxes for $n=1,\dots,4$ and exhausts 30\,000 boxes at $n=5$ for the natural extension, as $11, 47, 223, 831, 3135, 13567$ for $n=1,\dots,6$ with the mean-value form, and as $2^{n+1}-1$ with the monotonicity bound (\cref{fig:scale}). All three remain exponential in $n$: beyond a handful of variables the method abstains rather than guesses.
+\begin{figure}[t]\centering\includegraphics[width=.78\linewidth]{fig4_width}
+\caption{Excess enclosure width under uniform subdivision; observed orders 1.00 (natural) and 1.99 (mean-value).}\label{fig:width}\end{figure}
+\begin{figure}[t]\centering\includegraphics[width=.78\linewidth]{fig7_cost}
+\caption{Boxes examined to certify $\mathsf S$ as the margin shrinks.}\label{fig:cost}\end{figure}
+\begin{figure}[t]\centering\includegraphics[width=.95\linewidth]{fig12_scaling}
+\caption{Cost against dimension for three enclosure variants.}\label{fig:scale}\end{figure}
+
+At the default 120 bits the enclosure of Rump's expression is correct but has width $4.0$, so a tight claim would not be accepted; at 200 bits the width is 1.2e-60. Precision therefore governs completeness, not soundness.
+
+\section{Limitations and threats to validity}\label{sec:lim}
+\textbf{Scope.} Closed-form expressions only ($+,-,\times,\div$, integer powers, $\sqrt{\ }$); no transcendental functions, loops or branches. Of the 130 FPBench cores, 59 had finite input bounds and only supported operators; 55 expressions came from the 80 FPTaylor input files (114 in total). The rest were excluded and counted: 43 FPBench cores lack parseable bounds and 28 use transcendental functions, loops or conditionals. \textbf{Dimension.} Bisection is exponential in the number of variables (\cref{fig:scale}); the monotonicity bound helps only where monotone regions exist. \textbf{Not compared.} FPTaylor, Daisy, Gappa, Rosa, Real2Float, Herbie and Arb were \emph{not} run. We received source archives of FPTaylor and Daisy, but the evaluation environment had neither an OCaml nor a Scala toolchain nor network access, so only their benchmark inputs were used. These tools answer a different question (round-off over an input range) and a comparison would cover axis E only. The head-to-head evidence is against SymPy, \texttt{mpmath.iv}, sampling and optimisation. \textbf{Ground truth.} Benchmarks A and C were designed by the author; B is undesigned but one-dimensional and polynomial; D has no closed-form truth and relies on sampled lower bounds, so it can show unsoundness but not prove tightness. \textbf{Independence.} The independent checker shares the expression tree and certificate format with the certifier, and neither implementation is mechanically verified. \textbf{Statistics.} One seed per benchmark; run times are machine-dependent and compare implementations, not algorithms.
+
+\section{Conclusion}
+Accuracy at a point is one of four separate questions. Keeping them separate, answering each with a proof or an explicit abstention, and shipping evidence that a second kernel can re-check gives a modest but checkable meaning to ``this number can be trusted''. On 1214 instances, including 114 expressions written by others, the procedure never accepted an untrustworthy result, but it is neither faster than an established interval library nor scalable in dimension. Open next steps are running FPTaylor, Daisy and Arb on the same expressions, branch-and-bound refinement to delay the exponential growth, and a mechanised proof of the checker.
+
+\paragraph{Code and data availability.} Implementation, tests, seeds, per-instance outcomes and figure scripts: \url{https://github.com/}\emph{(repository URL to be inserted at submission)}. The external benchmark inputs are redistributed under their original MIT (FPTaylor) and Apache-2.0 (Daisy) licences.
+\paragraph{Use of AI tools.} An AI assistant (Claude, Anthropic) was used to draft the manuscript and the code. The author is responsible for the content.
+
+\bibliographystyle{plain}
+\bibliography{refs}
+\end{document}
